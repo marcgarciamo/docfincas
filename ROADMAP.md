@@ -27,6 +27,34 @@ SaaS de gestión documental para administraciones de fincas.
 - **SQL:** las migraciones se ejecutan manualmente en el SQL Editor de Supabase.
 - **Tipos Supabase:** generar con `supabase gen types typescript --project-id <ID> > src/types/database.ts`.
 
+## Gotcha: creación del primer usuario en Supabase
+
+El trigger `handle_new_user` puede dar `Database error creating new user`. Workaround:
+
+```sql
+-- 1. Deshabilitar el trigger
+ALTER TABLE auth.users DISABLE TRIGGER on_auth_user_created;
+```
+
+Luego crear el usuario en **Authentication → Add user → Create new user**.
+
+```sql
+-- 2. Rehabilitar y crear el perfil manualmente (sustituir <UUID> y <EMAIL>)
+ALTER TABLE auth.users ENABLE TRIGGER on_auth_user_created;
+
+INSERT INTO perfiles (id, email, rol)
+VALUES ('<UUID>', '<EMAIL>', 'admin_fincas');
+
+INSERT INTO tenants (nombre, slug, plan)
+VALUES ('Fincas García SL', 'fincas-garcia', 'pro');
+
+UPDATE perfiles
+  SET tenant_id = (SELECT id FROM tenants WHERE slug = 'fincas-garcia'),
+      nombre = 'Admin',
+      apellidos = 'Demo'
+  WHERE id = '<UUID>';
+```
+
 ---
 
 ## FASE 1 — MVP ✅ (2026-06-16)
